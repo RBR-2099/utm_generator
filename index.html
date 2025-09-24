@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Links UTM</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #f4f6f8; margin: 0; padding: 40px 20px; display: flex; justify-content: center; }
+  .container { max-width: 750px; width: 100%; background: #fff; padding: 35px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+  h1 { font-size: 26px; margin-bottom: 25px; color: #222; text-align: center; }
+  h2 { font-size: 18px; margin: 25px 0 15px; color: #444; }
+  label { font-weight: 600; margin-bottom: 5px; display: block; color: #333; }
+  input, select, textarea { width: 100%; padding: 12px; margin-bottom: 16px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; font-family: 'Inter', sans-serif; transition: all 0.2s; }
+  input:focus, select:focus, textarea:focus { border-color: #007bff; outline: none; box-shadow: 0 0 0 3px rgba(0,123,255,0.15); }
+  button { 
+    padding: 12px 20px; 
+    border: none; 
+    border-radius: 8px; 
+    font-size: 15px; 
+    font-weight: 600; 
+    cursor: pointer; 
+    transition: background 0.3s, transform 0.1s; 
+    width: 160px;  /* 🔹 largura uniforme */
+  }
+  button:active { transform: scale(0.97); }
+  .btn-primary { background-color: #007bff; color: white; margin-top: 10px; }
+  .btn-primary:hover { background-color: #0056b3; }
+  .btn-secondary { background-color: #e0e7ff; color: #333; }
+  .btn-secondary:hover { background-color: #c7d2fe; }
+  .btn-open { background-color: #10b981; color: white; }
+  .btn-open:hover { background-color: #059669; }
+  .finalUrlBox { width: 100%; padding: 14px; border-radius: 8px; border: 2px solid #007bff; background: #f0f8ff; font-family: monospace; font-size: 14px; resize: none; overflow: hidden; margin-top: 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 12px 22px; border-radius: 8px; opacity: 0; transition: opacity 0.3s; font-size: 14px; }
+  .toast.show { opacity: 1; }
+  .footer { text-align: center; margin-top: 35px; font-size: 14px; color: #555; }
+  .footer a { color: #007bff; text-decoration: none; font-weight: 600; }
+  .footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔗 Gerador de Links UTM</h1>
+
+  <h2>Configuração da Campanha</h2>
+  <label for="templateSelect">Selecionar Template:</label>
+  <select id="templateSelect" onchange="aplicarTemplate()">
+    <option value="">-- Escolha um template --</option>
+    <option value="google_ads|search_resource|nome_campanha">Recurso</option>
+    <option value="carrossel|meta_ads|xx_a_xx_mes">Carrossel Meta</option>
+    <option value="dinamize|email|nome_campanha">Dinamize</option>
+    <option value="dark_post|meta_ads|nome_campanha">Dark Post</option>
+    <option value="app_rissul|sistema_operacional|nome_campanha">App</option>
+  </select>
+
+  <label for="baseUrl">URL de destino:</label>
+  <input id="baseUrl" placeholder="https://www.exemplo.com">
+
+  <label for="utm_source">utm_source:</label>
+  <input id="utm_source" placeholder="Fonte da campanha">
+
+  <label for="utm_medium">utm_medium:</label>
+  <input id="utm_medium" placeholder="Meio da campanha">
+
+  <label for="utm_campaign">utm_campaign:</label>
+  <input id="utm_campaign" placeholder="Nome da campanha">
+
+  <label for="utm_id">utm_id:</label>
+  <input id="utm_id" placeholder="ID da campanha">
+
+  <button class="btn-primary" onclick="gerarLink()">Gerar UTM</button>
+
+  <h2>Resultado</h2>
+  <label for="finalUrl">URL Gerada:</label>
+  <textarea id="finalUrl" class="finalUrlBox" readonly></textarea>
+  <div class="actions">
+    <button class="btn-secondary" onclick="copiarLink()">📋 Copiar</button>
+    <button class="btn-open" onclick="abrirLink()">🌐 Abrir</button>
+    <button class="btn-secondary" onclick="exportCsv()">⬇️ Exportar CSV</button>
+  </div>
+
+  <div class="footer">
+    Desenvolvido por <a href="https://www.linkedin.com/in/rodrigobreis/" target="_blank">Rodrigo B. Reis</a>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const finalUrl = document.getElementById('finalUrl');
+const toast = document.getElementById('toast');
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+function aplicarTemplate() {
+  const val = document.getElementById('templateSelect').value;
+  if (!val) return;
+  const [source, medium, campaign] = val.split('|');
+  document.getElementById('utm_source').value = source;
+  document.getElementById('utm_medium').value = medium;
+  document.getElementById('utm_campaign').value = campaign;
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = (el.scrollHeight) + 'px';
+}
+
+function gerarLink() {
+  const baseUrl = document.getElementById('baseUrl').value.trim();
+  const source = document.getElementById('utm_source').value.trim();
+  const medium = document.getElementById('utm_medium').value.trim();
+  const campaign = document.getElementById('utm_campaign').value.trim();
+  const id = document.getElementById('utm_id').value.trim();
+
+  if (!baseUrl) { showToast('⚠️ Insira a URL de destino.'); return; }
+
+  const url = new URL(baseUrl);
+  if (source) url.searchParams.set('utm_source', source);
+  if (medium) url.searchParams.set('utm_medium', medium);
+  if (campaign) url.searchParams.set('utm_campaign', campaign);
+  if (id) url.searchParams.set('utm_id', id);
+
+  finalUrl.value = url.toString();
+  autoResize(finalUrl);
+  showToast('✅ UTM gerada com sucesso!');
+}
+
+function copiarLink() {
+  if (!finalUrl.value) { showToast("⚠️ Nenhuma URL gerada."); return; }
+  navigator.clipboard.writeText(finalUrl.value).then(() => showToast("📋 Link copiado!"));
+}
+
+function abrirLink() {
+  if (!finalUrl.value) { showToast("⚠️ Nenhuma URL gerada."); return; }
+  window.open(finalUrl.value, "_blank");
+}
+
+function exportCsv() {
+  if (!finalUrl.value) { showToast("⚠️ Gere uma URL primeiro."); return; }
+  const rows = [["URL de destino","utm_source","utm_medium","utm_campaign","utm_id","URL Gerada"]];
+  const baseUrl = document.getElementById('baseUrl').value.trim();
+  const source = document.getElementById('utm_source').value.trim();
+  const medium = document.getElementById('utm_medium').value.trim();
+  const campaign = document.getElementById('utm_campaign').value.trim();
+  const id = document.getElementById('utm_id').value.trim();
+  rows.push([baseUrl, source, medium, campaign, id, finalUrl.value]);
+
+  const csvContent = rows.map(r => r.map(v => `"${v}"`).join(';')).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement("a");
+  link.setAttribute("href", URL.createObjectURL(blob));
+  link.setAttribute("download", "utm_links.csv");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+</script>
+</body>
+</html>
